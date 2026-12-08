@@ -1,0 +1,19 @@
+[project]
+name = "rechnernetzeuebung-5"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Robdipi", email = "rd.studios.germany@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+rechnernetzeuebung-5 = "rechnernetzeuebung_5:main"
+chat-server = "rechnernetzeuebung_5.server:main"
+chat-client = "rechnernetzeuebung_5.client:main"
+
+[build-system]
+requires = ["uv_build>=0.13.8,<0.14.0"]
+build-backend = "uv_build"

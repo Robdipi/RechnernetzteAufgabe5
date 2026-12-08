@@ -1,0 +1,87 @@
+
+
+
+MsgType 1 Byte
+Endsig a fixed end point for message segments = "0X00"(Hex Bytes)
+len whole message size without Msg Type and Length
+
+
+
+Registration (MsgType 0)
+
+    send a page in the format <MsgType><len><Nickname><Endsig><UDP_Port><Endsig><IP_addr>
+
+    len length of the Registration msg 4Byte
+    Nickname unique. duplicate gets rejected
+
+Registration Response (MsgType 1)
+    <MsgType><len><Code>
+    0 Registration successful
+    1 Registration failed unknown Reason
+    2 Registration failed due to Duplicate name
+    3 Registration failed due to Duplicate Ip_addr and port pair
+
+Deregistration (MsgType 2)
+    sends <MsgType><len><Nickname>
+
+Deregistration Response (MsgType 3)
+    <MsgType><len><Code>
+    Code 1 Byte :
+    0 Deregistration successful
+    1 Deregistration failed unknown Reason
+    2 Deregistration failed due to nonexistent name
+    3 Deregistration failed due forbidden Session (trying to Deregister another user then oneself
+
+Initial User List (MsgType 4)
+    format:   <MsgType><len><Userlistlen><Endsig><Userlist>
+    UserlistEntry: <Nickname><Endsig><UDP_Port><Endsig><IP_addr><Endsig>
+    Userlistlen count of users
+
+Initial user List Aknowlege (MsgType 5)
+    <MsgType><len><Code>
+        Code 1 Byte :
+    0 Succesful
+    1 Failed incomplete data
+
+update User list (MsgType 6)
+    format:   <MsgType><len><UserlistAddlen><Endsig><UserlistAdd><Endsig><UserlistRemovelen><Endsig><UserlistRemove>
+    UserlistEntry: <Nickname><Endsig><UDP_Port><Endsig><IP_addr><Endsig>
+
+    UserlistAddlen = count of new members
+    UserlistRemovelen = count of left members
+    UserlistAdd = all new members
+    UserlistRemove = all members that left
+
+update user List Aknowlege (MsgType 7)
+    <MsgType><len><Code>
+        Code 1 Byte :
+    0 Succesful
+    1 Failed incomplete data
+
+Build Connection (MsgType 8)
+    <MsgType><len><Nickname><Endsig><TCP_Port><Endsig>
+
+Ack Connection (MsgType 9)
+    <MsgType><len><Code>
+    Code 1 Byte:
+    0 Succesful
+    1 Failed no reason
+    2 Failed not existing Tcp_port
+
+Message (MsgType 10)
+    User sends to another user directly
+    <MsgType><len><Nickname><Endsig><Content><Endsig>
+
+Ack Message (MsgType 11)
+    <MsgType><len><Code>
+    Code 1 Byte:
+    0 Succesful
+    1 Failed no reason
+    2 Failed Corrupted
+
+Broadcast (MsgType 12)
+    User sends to the server everyone even himself receives it. Receiving it yourself validates if it worked
+    <MsgType><len><Nickname><Endsig><Content><Endsig>
+
+
+
