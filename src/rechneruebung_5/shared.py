@@ -4,12 +4,13 @@ from rechneruebung_5 import protocol
 
 RESEND_ATTEMPTS = 3
 
-def getData(role):
+def get_data(role):
     data = {
         "Role": role,
-        "My-IP": "192.168.0.87",
-        "Server-IP": "192.168.0.87",
-        "Port": 8000,
+        "My-IP": "127.0.0.1",
+        "Server-IP": "127.0.0.1",
+        "TCP Port": 8000,
+        "UDP Port": 8001,
 
     }
     if role == "server":
