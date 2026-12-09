@@ -1,0 +1,17 @@
+{
+  "contacts": [],
+  "chats": {
+    "__broadcast__": [
+      {
+        "sender": "Moinsen",
+        "text": "moinsen",
+        "time": "2026-12-09T13:47:37+01:00"
+      },
+      {
+        "sender": "Moinsen",
+        "text": "moinsen",
+        "time": "2026-12-09T13:47:37+01:00"
+      }
+    ]
+  }
+}
