@@ -1,6 +1,8 @@
 import socket
+import threading
 
 from rechneruebung_5 import shared, protocol
+from rechneruebung_5.UI import Uidata
 
 
 
@@ -38,7 +40,7 @@ def buildConnection(nickname):
         return None
 
     data = shared.get_data("client")
-    packet = protocol.build_build_connection(Nickname, data["TCP Port"])
+    packet = protocol.build_build_connection(Nickname, data["UDP Port"])
 
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
@@ -72,7 +74,7 @@ def register(nickname: str, attempt: int) -> None:
     result = protocol.decode_packet(reply)
     print(result)
     sock.close()
-    if(result != 0):
+    if(result != protocol.REG_OK):
         print("Registration failed")
         if(attempt >= shared.RESEND_ATTEMPTS):
             register(nickname, attempt+1)
@@ -103,7 +105,88 @@ def deregister(nickname: str, attempt: int = 1) -> None:
             Nickname = None
         print("deregistered successfully")
 
+def _listen_udp():
+    data = shared.get_data("client")
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    sock.bind(("", data["UDP Port"]))
+    while True:
+        try:
+            raw, address = sock.recvfrom(65535)
+        except OSError:
+            break
+        try:
+            packet = protocol.decode_packet(raw)
+        except ValueError:
+            print(f"UDP from {address}: {raw!r}")
+        else:
+            print(f"UDP from {address}: {packet}")
+            msg_type = packet["msg_type"]
+            if msg_type == protocol.MSG_BUILD_CONNECTION:
+                connection = Connection()
+                connection.user = packet["nickname"]
+                connection.TcpPort = packet["tcp_port"]
+                Conections.append(connection)
+                threading.Thread(
+                    target=_connect_peer,
+                    args=(address[0], connection.TcpPort),
+                    daemon=True,
+                ).start()
+
+
+
+
+def _connect_peer(ip, port):
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        sock.connect((ip, port))
+    except OSError as exc:
+        print(f"could not connect to {ip}:{port}: {exc}")
+        sock.close()
+        return
+    _listen_tcp_connection(sock, (ip, port))
+
+
+def _listen_tcp_connection(sock, address):
+    while True:
+        try:
+            raw = shared._recv_message(sock)
+        except (ConnectionError, OSError):
+            break
+        try:
+            packet = protocol.decode_packet(raw)
+        except ValueError:
+            print(f"TCP from {address}: {raw!r}")
+        else:
+            print(f"TCP from {address}: {packet}")
+            msg_type = packet["msg_type"]
+            if (msg_type == protocol.MSG_MESSAGE):
+                print(f"{packet['nickname']}: {packet['content']}")
+                receiveMessage(packet['nickname'], packet['content'])
+                shared.send_tcp(sock, protocol.build_ack_message(protocol.MSG_ACK_OK))
+
+    sock.close()
+
+
+def _listen_tcp():
+    data = shared.get_data("client")
+    listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    listener.bind(("", data["UDP Port"]))
+    listener.listen()
+    while True:
+        try:
+            sock, address = listener.accept()
+        except OSError:
+            break
+        threading.Thread(
+            target=_listen_tcp_connection, args=(sock, address), daemon=True
+        ).start()
+
+
 def _receive_loop():
+    threading.Thread(target=_listen_udp, daemon=True).start()
+    threading.Thread(target=_listen_tcp, daemon=True).start()
     data = shared.get_data("client")
     server_address = (data["Server-IP"], data["TCP Port"])
     while(True):
@@ -123,23 +206,19 @@ def _receive_loop():
             Userlist.clear()
             Userlist.extend(message["users"])
             shared.send_tcp(sock, protocol.build_initial_user_list_ack(protocol.LIST_ACK_OK))
-        elif msg_type == protocol.MSG_BUILD_CONNECTION:
-            connection = Connection()
-            connection.user = message["nickname"]
-            connection.TcpPort = message["tcp_port"]
-            Conections.append(connection)
-            shared.send_tcp(sock, protocol.build_ack_connection(protocol.CONN_ACK_OK))
-        elif(msg_type == protocol.MSG_MESSAGE):
-            print(f"{message['nickname']}: {message['content']}")
-            shared.send_tcp(sock, protocol.build_ack_message(protocol.MSG_ACK_OK))
+
+
+
+
+#-------------------------------------------------
+
+def receiveMessage(param, param1):
+    Uidata.add_message(param, param, param1)
 
 
 if __name__ == '__main__':
     import sys
-    from pathlib import Path
 
-    ui_dir = Path(__file__).resolve().parents[2] / "UI"
-    if str(ui_dir) not in sys.path:
-        sys.path.insert(0, str(ui_dir))
-    import UImain
+    from rechneruebung_5.UI import UImain
+
     UImain.main(sys.modules[__name__])
